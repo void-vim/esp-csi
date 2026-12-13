@@ -1,0 +1,43 @@
+name: Build ESP32-C3 CSI Router
+
+on:
+  workflow_dispatch:
+    inputs:
+      wifi_ssid:
+        description: "2.4 GHz Wi-Fi SSID"
+        required: true
+        type: string
+      wifi_password:
+        description: "Wi-Fi password"
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.3.1
+          target: esp32c3
+          work_dir: examples/get-started/csi_recv_router
+          command: >-
+            printf 'CONFIG_ESP_WIFI_CSI_ENABLED=y\nCONFIG_EXAMPLE_WIFI_SSID="%s"\nCONFIG_EXAMPLE_WIFI_PASSWORD="%s"\n'
+            "${{ inputs.wifi_ssid }}" "${{ inputs.wifi_password }}" >> sdkconfig.defaults &&
+            idf.py build
+
+      - name: Collect firmware binaries
+        run: |
+          mkdir -p firmware_out
+          cp examples/get-started/csi_recv_router/build/bootloader/bootloader.bin firmware_out/
+          cp examples/get-started/csi_recv_router/build/partition_table/partition-table.bin firmware_out/
+          cp examples/get-started/csi_recv_router/build/csi_recv_router.bin firmware_out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csi-recv-router-esp32c3-bins
+          path: firmware_out/*.bin
