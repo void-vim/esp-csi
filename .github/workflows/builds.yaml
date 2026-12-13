@@ -1,10 +1,10 @@
-name: Build CSI Router ESP32-C3
+name: Build ESP-CSI Send and Recv
 
 on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-recv-c3:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,17 +15,48 @@ jobs:
         with:
           esp_idf_version: v5.3.1
           target: esp32c3
-          path: examples/get-started/csi_recv_router
-          command: idf.py set-target esp32c3 && idf.py build
+          path: examples/get-started/csi_recv
+          command: |
+            printf 'CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y\nCONFIG_ESP_WIFI_CSI_ENABLED=y\n' >> sdkconfig.defaults
+            idf.py set-target esp32c3
+            idf.py build
 
-      - name: Gather binaries
+      - name: Collect csi_recv binaries
         run: |
-          mkdir -p bins
-          cp examples/get-started/csi_recv_router/build/bootloader/bootloader.bin bins/
-          cp examples/get-started/csi_recv_router/build/partition_table/partition-table.bin bins/
-          cp examples/get-started/csi_recv_router/build/*.bin bins/
+          mkdir -p out_recv
+          cp examples/get-started/csi_recv/build/bootloader/bootloader.bin out_recv/
+          cp examples/get-started/csi_recv/build/partition_table/partition-table.bin out_recv/
+          cp examples/get-started/csi_recv/build/csi_recv.bin out_recv/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: csi-recv-router-c3
-          path: bins/*.bin
+          name: csi-recv-esp32c3
+          path: out_recv/*.bin
+
+  build-send-32s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.3.1
+          target: esp32
+          path: examples/get-started/csi_send
+          command: |
+            idf.py set-target esp32
+            idf.py build
+
+      - name: Collect csi_send binaries
+        run: |
+          mkdir -p out_send
+          cp examples/get-started/csi_send/build/bootloader/bootloader.bin out_send/
+          cp examples/get-started/csi_send/build/partition_table/partition-table.bin out_send/
+          cp examples/get-started/csi_send/build/csi_send.bin out_send/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csi-send-esp32
+          path: out_send/*.bin
