@@ -84,6 +84,25 @@ Provides some applications using CSI data, including RainMaker cloud reporting a
 - Community project recommendation: [ESPectre](https://github.com/francescopace/espectre), a motion detection system based on Wi-Fi CSI spectrum analysis with Home Assistant integration. It can be used as a reference implementation for bringing CSI research into real smart-home scenarios.
 - If you find a bug or have a feature request, you can submit it on [Issues](https://github.com/espressif/esp-csi/issues) on GitHub. Please check to see if your question already exists in the existing Issues before submitting it.
 
+## 7 Flash 
+ls -la /dev/ttyACM* /dev/ttyUSB*
+
+esptool --chip esp32c3 --port /dev/ttyACM0 --baud 460800 write-flash --flash-size 4MB \
+  0x0 bin/recv/bootloader.bin \
+  0xa000 bin/recv/partition-table.bin \
+  0x20000 bin/recv/csi_recv.bin
+
+esptool --chip esp32 --port /dev/ttyUSB0 --baud 460800 write-flash --flash-size 4MB \
+  0x1000 bin/send/bootloader.bin \
+  0xa000 bin/send/partition-table.bin \
+  0x20000 bin/send/csi_send.bin
+
+stty -F /dev/ttyUSB0 115200 raw -echo -crtscts
+timeout 10 cat /dev/ttyUSB0
+
+stty -F /dev/ttyACM0 115200 raw -echo -crtscts
+timeout 10 cat /dev/ttyACM0
+
 ## Reference
 
 1. [Through-Wall Human Pose Estimation Using Radio Signals](http://rfpose.csail.mit.edu/)
